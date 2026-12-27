@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice ID on a basic phone</title>
+<meta name="description" content="Interactive results from a voice biometrics study: can a system recognise a speaker, and tell a live caller from a recording, over an ordinary 2G phone call? Pick the state of the line, move the threshold and see how many real callers are turned away and how many strangers get in.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--lcd:light-dark(#c5d190,#28301a);--lcdink:light-dark(#1b2414,#dfe8ba);--bg:light-dark(#ffffff,#191919);--ink:light-dark(#191919,#efefef);--mute:light-dark(#5a5f55,#a9ada3);--line:light-dark(#d9dccf,#3a3d35);--real:light-dark(#257de0,#338ced);--str:light-dark(#f47230,#e76624);--case:#25323b;--red:#d23b2a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px)}
+p{margin:0;max-width:66ch}a{color:inherit}
+.in{max-width:1240px;margin:auto;padding:0 20px}
+button,select{font:500 16px Archivo,system-ui,sans-serif;color:inherit;min-height:44px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--lcd);color:var(--lcdink);padding:36px 0 40px}
+.top .lead{margin:14px 0 26px;font-size:18px}
+.rig{display:grid;grid-template-columns:270px minmax(0,1fr);gap:36px;align-items:start}
+.phone{background:var(--case);border-radius:34px 34px 46px 46px;padding:26px 20px 30px;color:#e9eee0;box-shadow:inset 0 0 0 2px #3c4c57,0 14px 30px #0003}
+.ear{width:64px;height:7px;border-radius:9px;background:#0f161b;margin:0 auto 18px}
+.lcd{background:#b7c57c;color:#18200f;border-radius:8px;padding:12px 14px;font:21px/1.12 VT323,monospace;min-height:172px;gap:8px;white-space:nowrap;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 2px 8px #0005}
+.lcd b{font-weight:400;font-size:29px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:20px}
+.keys i{font:500 17px Archivo,system-ui,sans-serif;font-style:normal;background:#364650;border-radius:14px;text-align:center;padding:7px 0}
+.keys .g{background:#3f7d3a}.keys .r{background:var(--red)}
+.panel{background:var(--bg);color:var(--ink);border-radius:14px;padding:20px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.ctl select{background:var(--bg);border:1px solid var(--mute);border-radius:8px;padding:0 10px;color:var(--ink);max-width:100%}
+.btn{background:var(--case);color:#fff;border:0;border-radius:8px;padding:0 16px;cursor:pointer}
+.out{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0 6px}
+.out strong{display:block;font-size:clamp(30px,4.6vw,44px);line-height:1;font-weight:800}
+.out span{display:flex;gap:8px;align-items:center;font-size:15px}
+.sw{flex:none;width:12px;height:12px;border-radius:3px;display:inline-block}
+#dist{width:100%;height:230px;display:block;touch-action:pan-y}
+#thr{width:100%;accent-color:var(--red);height:44px;margin:0}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:-6px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 10px;font-size:13px;opacity:0;z-index:9;max-width:240px}
+@media(max-width:820px){.rig{grid-template-columns:minmax(0,1fr)}.phone{display:grid;grid-template-columns:minmax(0,1fr);max-width:340px;width:100%;margin:auto;padding-bottom:22px}.keys{display:none}}
+</style>
+<header class="top"><div class="in">
+<h1>@@H1@@</h1>
+<p class="lead">@@LEAD@@</p>
+<div class="rig">
+<div class="phone" aria-hidden="true"><div class="ear"></div>
+<div class="lcd"><div>Voice ID call<br><span id="lLine"></span></div><div>Please say<br><b id="lDig"></b></div><div id="lRes"></div></div>
+<div class="keys" id="keys"></div></div>
+<div class="panel">
+<div class="ctl">
+<label for="line">State of the line<select id="line"></select></label>
+<label for="enr">Voice enrolled on<select id="enr"><option value="gsm">a phone call</option><option value="clean">a studio microphone</option></select></label>
+<button class="btn" id="play">Hear this line</button>
+<button class="btn" id="tune">Reset pass mark for this line</button>
+<button class="btn" id="stu">Use the studio pass mark</button>
+</div>
+<div class="out"><div><strong class="num" id="oR"></strong><span><i class="sw" style="background:var(--real)"></i>real callers turned away</span></div>
+<div><strong class="num" id="oS"></strong><span><i class="sw" style="background:var(--str)"></i>strangers let in</span></div></div>
+<svg id="dist" role="img" aria-label="Spread of voice match scores for real callers and strangers, with the pass mark"></svg>
+<input type="range" id="thr" min="-0.2" max="1" step="0.01" aria-label="Pass mark for the voice match score">
+<div class="ends"><span>Lenient</span><span id="tv" class="num"></span><span>Strict</span></div>
+</div></div></div></header>
+
+<style>
+section{padding:52px 0 0}section h2+p{margin:12px 0 24px}
+.bars{display:grid;gap:16px}
+.b{display:grid;grid-template-columns:210px minmax(0,1fr);gap:4px 18px;align-items:center}
+.b>div:first-child{font-weight:500}
+.t{display:grid;gap:3px}.t div{display:flex;align-items:center;gap:8px;font-size:15px}
+.t i{height:16px;border-radius:0 4px 4px 0;display:block;min-width:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 18px;font-size:15px}.key span{display:flex;gap:8px;align-items:center}
+.old{background:var(--mute)}.new{background:var(--real)}
+@media(max-width:600px){.b{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section><div class="in"><h2>@@H2A@@</h2><p>@@P2A@@</p>
+<div class="key"><span><i class="sw old"></i>Pass mark set in the studio</span><span><i class="sw new"></i>Pass mark reset for that line</span></div>
+<div class="bars" id="bars"></div></div></section>
+
+<style>
+.rep{background:var(--lcd);color:var(--lcdink);margin-top:56px;padding:48px 0}
+.rep h2+p{margin:12px 0 22px}
+.seg{display:inline-flex;flex-wrap:wrap;border:2px solid var(--lcdink);border-radius:10px;overflow:hidden;margin-bottom:24px}
+.seg button{background:none;border:0;padding:0 18px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--lcdink);color:var(--lcd)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.duo h3{font-size:18px;margin:0 0 4px}.duo strong{display:block;font-size:clamp(34px,6vw,60px);line-height:1;font-weight:800;margin:6px 0}
+.duo>div{border-top:3px solid var(--lcdink);padding-top:12px}
+@media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="rep"><div class="in"><h2>@@H2B@@</h2><p>@@P2B@@</p>
+<div class="seg" id="seg" role="group" aria-label="Digit mistakes allowed"></div>
+<div class="duo"><div><h3>A recording of the real person</h3><strong class="num" id="rRep"></strong><p id="rRepT"></p></div>
+<div><h3>The real person, live</h3><strong class="num" id="rLive"></strong><p id="rLiveT"></p></div></div>
+</div></div>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px}.two h3{margin:0 0 4px;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;min-height:44px;font-weight:700;padding:10px 0}details{margin-top:28px}
+footer{margin-top:44px;padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section><div class="in"><h2>What this does not show</h2>
+<p>Read these before using any number on this page.</p>
+<div class="two">@@LIMITS@@</div>
+<details><summary>All figures as a table</summary><div class="scroll"><table id="tab"></table></div></details>
+</div></section>
+<div class="in"><footer>@@FOOT@@</footer></div>
+<div id="tip" role="status"></div>
+<script>
+{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),pc=x=>(100*x).toFixed(x<.0995||x>.985&&x<1?1:0)+'%';
+const L={clean:'Studio microphone',narrowband:'Phone bandwidth, no codec',gsm:'Clear 2G call',gsm_loss5:'2G call, 5% lost',gsm_loss10:'2G call, 10% lost',gsm_babble10:'2G call, voices nearby',gsm_babble5:'2G call, loud voices nearby'};
+const S={clean:'Studio mic',narrowband:'Narrowband',gsm:'Signal: clear',gsm_loss5:'Signal: 5% lost',gsm_loss10:'Signal: 10% lost',gsm_babble10:'Voices nearby',gsm_babble5:'Loud voices'};
+const get=(e,c)=>D.ver.find(v=>v.enrol===e&&v.cond===c);
+for(const k in L)$('line').add(new Option(L[k],k));
+$('line').value='gsm';
+$('keys').innerHTML=['Call','','End',1,2,3,4,5,6,7,8,9,'*',0,'#'].map(k=>k===''?'<span></span>':`<i class="${k==='Call'?'g':k==='End'?'r':''}">${k}</i>`).join('');
+const sum=a=>a.reduce((x,y)=>x+y,0),n0=D.bins.length-1,at=t=>Math.round((t-D.bins[0])*100);
+const rates=(h,t)=>{const k=at(t);return[sum(h.g.slice(0,k))/sum(h.g),sum(h.i.slice(k))/sum(h.i)]};
+const W=()=>$('dist').clientWidth;
+function draw(){
+ const e=$('enr').value,c=$('line').value,h=D.hist[e+'|'+c],t=+$('thr').value,[fr,fa]=rates(h,t);
+ $('oR').textContent=pc(fr);$('oS').textContent=pc(fa);$('tv').textContent='Pass mark '+t.toFixed(2);
+ $('lLine').textContent=S[c];$('lDig').textContent=D.digits.join(' ');$('lRes').textContent='Passes: '+pc(1-fr);
+ const w=W(),H=230,b=26,lo=-.2,hi=1,x=v=>(v-lo)/(hi-lo)*w,g=[],i=[];
+ for(let k=at(lo);k<n0;k+=2){g.push(sum(h.g.slice(k,k+2))/sum(h.g));i.push(sum(h.i.slice(k,k+2))/sum(h.i))}
+ const m=Math.max(...g,...i)*1.18,y=v=>H-b-v/m*(H-b),st=(a,col)=>{let d=`M0 ${H-b}`;a.forEach((v,k)=>{d+=`L${x(lo+k*.02).toFixed(1)} ${y(v).toFixed(1)}L${x(lo+(k+1)*.02).toFixed(1)} ${y(v).toFixed(1)}`});return`<path d="${d}L${w} ${H-b}Z" fill="${col}" fill-opacity=".28" stroke="${col}" stroke-width="2"/>`};
+ const pk=a=>lo+(a.indexOf(Math.max(...a))+.5)*.02,cl=v=>Math.max(44,Math.min(w-52,v));
+ $('dist').setAttribute('viewBox',`0 0 ${w} ${H}`);
+ $('dist').innerHTML=st(i,'var(--str)')+st(g,'var(--real)')+`<line x1="0" x2="${w}" y1="${H-b}" y2="${H-b}" stroke="var(--line)"/><line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H-b}" stroke="var(--red)" stroke-width="2"/>`+
+ [0,.2,.4,.6,.8].map(v=>`<text x="${x(v)}" y="${H-7}" text-anchor="middle" font-size="13" fill="var(--mute)">${v}</text>`).join('')+
+ `<text x="${cl(x(pk(i)))}" y="${y(Math.max(...i))-7}" text-anchor="middle" font-size="14" fill="var(--ink)">Strangers</text><text x="${cl(x(pk(g)))}" y="${y(Math.max(...g))-7}" text-anchor="middle" font-size="14" fill="var(--ink)">Real callers</text>`;
+}
+const tune=()=>{const h=D.hist[$('enr').value+'|'+$('line').value];let t=0;while(t<.9&&rates(h,t)[1]>.01)t=+(t+.01).toFixed(2);$('thr').value=t;draw()};
+$('tune').onclick=tune;$('stu').onclick=()=>{$('thr').value=.55;draw()};for(const k of['line','enr','thr'])$(k).addEventListener('input',draw);
+let au;const lab=()=>{$('play').textContent=au&&!au.paused?'Stop':'Hear this line'};
+$('play').onclick=()=>{if(au&&!au.paused){au.pause();lab();return}au=new Audio('data:audio/mpeg;base64,'+D.audio[$('line').value]);au.onended=lab;au.play().then(lab).catch(()=>{$('play').textContent='Sound is blocked here'})};
+$('line').addEventListener('change',()=>{if(au){au.pause();lab()}});
+const tip=(ev,s)=>{const q=$('tip');q.textContent=s;q.style.opacity=1;q.style.left=Math.min(innerWidth-q.offsetWidth-8,ev.clientX+14)+'px';q.style.top=ev.clientY+14+'px'},hide=()=>$('tip').style.opacity=0;
+$('dist').onpointermove=ev=>{const r=$('dist').getBoundingClientRect(),v=-.2+1.2*(ev.clientX-r.left)/r.width,t=Math.max(-.2,Math.min(.99,Math.round(v*100)/100)),q=rates(D.hist[$('enr').value+'|'+$('line').value],t);tip(ev,`Pass mark ${t.toFixed(2)}: ${pc(q[0])} real turned away, ${pc(q[1])} strangers in`)};
+$('dist').onpointerleave=hide;
+const top=Math.max(...Object.keys(L).map(c=>Math.max(get('clean',c).frr_studio_thr,get('gsm',c).frr_channel_thr)));
+$('bars').innerHTML=Object.keys(L).filter(c=>c!=='narrowband').map(c=>{const a=get('clean',c),b=get('gsm',c),q=c==='clean'?a:b,r=(v,k)=>`<div><i class="${k}" style="width:${78*v/top}%"></i><span class="num">${pc(v)}</span></div>`;return`<div class="b"><div>${L[c]}</div><div class="t">${r(a.frr_studio_thr,'old')}${r(q.frr_channel_thr,'new')}</div></div>`}).join('');
+let al=2;const G=()=>{const g=D.gate.find(x=>x.enrol==='gsm'&&x.errors_allowed===al),r=g.replay;
+ $('seg').innerHTML=['No check','No mistakes','1 mistake','2 mistakes'].map((s,k)=>`<button data-k="${k-1}" aria-pressed="${k-1===al}">${s}</button>`).join('');
+ const n=al<0;const v=n?r.voice_ok:r.both_ok;
+ $('rRep').textContent=n?pc(v):v?'1 in '+Number((1/v).toPrecision(2)).toLocaleString('en'):'0';
+ $('rRepT').textContent=n?'get in when the voice match is the only check.':'get in when the caller must also say six fresh random digits.';
+ $('rLive').textContent=pc(n?g.gsm.voice_ok:g.gsm.both_ok);
+ $('rLiveT').textContent=(n?'get in on a clear 2G call. With 10% of the call lost: ':'pass both checks on a clear 2G call. With 10% of the call lost: ')+pc(n?g.gsm_loss10.voice_ok:g.gsm_loss10.both_ok)+'.'};
+D.gate.push({...D.gate.find(x=>x.enrol==='gsm'),errors_allowed:-1});
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b){al=+b.dataset.k;G();$('seg').querySelector('[aria-pressed=true]').focus()}};
+$('tab').innerHTML='<tr><th>Line</th><th>Enrolled on</th><th>Equal error rate</th><th>95% interval</th><th>Turned away, studio pass mark</th><th>Turned away, reset pass mark</th><th>Strangers in, reset</th></tr>'+Object.keys(L).flatMap(c=>['gsm','clean'].map(e=>{const v=get(e,c);return`<tr><td>${L[c]}</td><td>${e==='gsm'?'phone call':'studio'}</td><td>${pc(v.eer)}</td><td>${pc(v.eer_ci[0])} to ${pc(v.eer_ci[1])}</td><td>${pc(v.frr_studio_thr)}</td><td>${pc(v.frr_channel_thr)}</td><td>${pc(v.far_channel_thr)}</td></tr>`})).join('');
+G();tune();new ResizeObserver(draw).observe($('dist'));
+}
+</script>
+</body></html>

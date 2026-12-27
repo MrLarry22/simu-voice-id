@@ -1,0 +1,5 @@
+work/
+*.tgz
+*.onnx
+__pycache__/
+.pytest_cache/
